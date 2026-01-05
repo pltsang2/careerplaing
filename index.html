@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>可愛辦公室蓋印挑戰</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFFBE6; /* 柔和米黃色背景 */
+            --header-bg: #FFCCBC; /* 柔和粉橘色 */
+            --text-color: #5D4037;
+            --success-color: #FF5252; /* 印章紅 */
+            --target-border: #29B6F6; /* 目標提示框顏色 */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#FFE0B2 2px, transparent 2px); /* 可愛點點背景 */
+            background-size: 30px 30px;
+            font-family: 'Mali', cursive, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            color: var(--text-color);
+        }
+
+        /* 頂部計數區 */
+        .header {
+            width: 95%;
+            margin-top: 10px;
+            padding: 15px 20px;
+            background-color: var(--header-bg);
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .counter {
+            background: #FFF;
+            padding: 5px 15px;
+            border-radius: 15px;
+            color: var(--success-color);
+        }
+
+        /* 遊戲主區域 */
+        #game-stage {
+            position: relative;
+            width: 90%;
+            max-width: 600px;
+            height: 75vh;
+            margin-top: 20px;
+            perspective: 1000px;
+        }
+
+        /* 文件樣式 (共用基礎) */
+        .document {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #FFF;
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            padding: 30px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.5s ease;
+            backface-visibility: hidden;
+        }
+
+        /* 文件內容裝飾線條 */
+        .doc-title { font-size: 1.5rem; margin-bottom: 20px; text-align: center; text-decoration: underline; }
+        .line-row { display: flex; gap: 10px; margin-bottom: 15px; }
+        .fake-line { height: 12px; background: #EEE; border-radius: 6px; flex-grow: 1; }
+        .short { flex-grow: 0; width: 30%; }
+        .medium { flex-grow: 0; width: 60%; }
+
+        /* 不同文件的特殊佈局 */
+        .doc-invoice { background: #F8F9FA; border-top: 5px solid #6c757d; }
+        .doc-certificate { background: #FFFBE6; border: 8px double #FFD54F; text-align: center; }
+        .doc-application { background: #E3F2FD; }
+
+        /* 目標提示框 */
+        .target-zone {
+            position: absolute;
+            border: 3px dashed var(--target-border);
+            background-color: rgba(41, 182, 246, 0.1);
+            border-radius: 8px;
+            animation: pulse-border 1.5s infinite;
+            pointer-events: none; /* 不阻擋點擊 */
+        }
+
+        @keyframes pulse-border {
+            0% { border-color: var(--target-border); box-shadow: 0 0 5px var(--target-border); }
+            50% { border-color: #81D4FA; box-shadow: 0 0 15px var(--target-border); }
+            100% { border-color: var(--target-border); box-shadow: 0 0 5px var(--target-border); }
+        }
+
+        /* 實體印章工具 (卡通圖) */
+        #stamp-tool {
+            position: absolute;
+            top: -150px; /* 初始在畫面外 */
+            left: 50%;
+            width: 120px;
+            height: 120px;
+            /* 使用 SVG 繪製一個簡單的可愛印章 */
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%238D6E63'%3E%3Crect x='35' y='10' width='30' height='40' rx='5'/%3E%3Crect x='20' y='50' width='60' height='15' rx='2'/%3E%3C/g%3E%3Crect x='15' y='65' width='70' height='25' rx='5' fill='%23FF5252'/%3E%3Ctext x='50' y='82' font-family='Arial' font-size='14' fill='white' text-anchor='middle'%3ESTAMP%3C/text%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-size: contain;
+            z-index: 100;
+            pointer-events: none;
+            display: none; /* 初始隱藏 */
+        }
+
+        /* 蓋下去的印記 */
+        .stamped-mark {
+            position: absolute;
+            color: var(--success-color);
+            border: 4px solid var(--success-color);
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 8px;
+            transform: rotate(-5deg) scale(0); /* 初始縮小 */
+            opacity: 0;
+            font-family: 'Courier New', Courier, monospace;
+            /* 斑駁效果 */
+            mask-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+        }
+        
+        /* 蓋章動作的關鍵動畫 */
+        .anim-slam {
+            animation: slamAction 0.6s cubic-bezier(0.1, 0.7, 1.0, 0.1) forwards;
+        }
+
+        @keyframes slamAction {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            40% { transform: translate(0, 200px) scale(1.1); } /* 向下衝刺 */
+            50% { transform: translate(0, 220px) scale(0.9); } /* 撞擊瞬間擠壓 */
+            65% { transform: translate(0, 180px) scale(1.05); } /* 輕微回彈 */
+            100% { transform: translate(0, -300px) scale(1); opacity: 0; } /* 飛走 */
+        }
+
+        /* 印記出現的動畫 */
+        .mark-appear {
+            animation: markPop 0.4s ease-out forwards;
+        }
+        @keyframes markPop {
+            0% { transform: rotate(-15deg) scale(0.5); opacity: 0; }
+            70% { transform: rotate(-5deg) scale(1.2); opacity: 1; }
+            100% { transform: rotate(-5deg) scale(1); opacity: 0.8; }
+        }
+
+        /* 文件切換動畫 */
+        .doc-enter { animation: slideIn 0.6s ease-out forwards; }
+        .doc-exit { animation: slideOut 0.6s ease-in forwards; }
+        
+        @keyframes slideIn { from { transform: translateX(100%) rotate(10deg); opacity: 0;} to { transform: translateX(0); opacity: 1;} }
+        @keyframes slideOut { to { transform: translateX(-100%) rotate(-10deg); opacity: 0;} }
+
+        .hint-text { position: absolute; bottom: 10px; width: 100%; text-align: center; color: #888; font-size: 0.9rem;}
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>📄 辦公室小幫手</div>
+        <div>完成數: <span class="counter" id="count-num">0</span></div>
+    </div>
+
+    <div id="game-stage" onclick="triggerStamp()">
+        <div id="document-container"></div>
+        
+        <div id="stamp-tool"></div>
+
+        <div class="hint-text">請按下按鈕 (Enter) 讓印章蓋下去！</div>
+    </div>
+
+    <audio id="stamp-sound" src="https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3" preload="auto"></audio>
+
+    <script>
+        // --- 遊戲資料設定 ---
+        const documentsData = [
+            {
+                type: 'doc-invoice',
+                title: '客戶發票 (Invoice)',
+                content: `
+                    <div class="line-row"><div class="fake-line medium"></div><div class="fake-line short"></div></div>
+                    <div class="line-row"><div class="fake-line medium"></div><div class="fake-line short"></div></div>
+                    <div class="line-row"><div class="fake-line medium"></div><div class="fake-line short"></div></div>
+                    <br>
+                    <div class="line-row" style="justify-content: flex-end;"><div class="fake-line short"></div></div>
+                `,
+                stampText: "PAID (已付)",
+                // 目標位置 (相對於文件左上角的百分比)
+                targetPos: { top: '70%', left: '60%', width: '150px', height: '60px' }
+            },
+            {
+                type: 'doc-certificate',
+                title: '榮譽證書',
+                content: `
+                    <div style="margin-top: 50px;">茲證明 學生姓名</div>
+                    <div class="fake-line" style="margin: 20px 0;"></div>
+                    <div>順利完成辦公室體驗課程，特此證明。</div>
+                    <br><br>
+                `,
+                stampText: "核准 (Approved)",
+                targetPos: { top: '75%', left: '35%', width: '180px', height: '70px' }
+            },
+            {
+                type: 'doc-application',
+                title: '休假申請單',
+                content: `
+                    <div class="line-row"><div class="fake-line short"></div><div class="fake-line"></div></div>
+                    <div class="line-row"><div class="fake-line short"></div><div class="fake-line"></div></div>
+                    <br>
+                    <div>部門主管簽核：</div>
+                    <div class="fake-line medium" style="margin-top:10px; height: 30px;"></div>
+                `,
+                stampText: "OK (同意)",
+                targetPos: { top: '65%', left: '10%', width: '120px', height: '60px' }
+            }
+        ];
+
+        let currentDocIndex = 0;
+        let totalStamped = 0;
+        let isAnimating = false; // 防止重複觸發
+
+        const container = document.getElementById('document-container');
+        const stampTool = document.getElementById('stamp-tool');
+        const audio = document.getElementById('stamp-sound');
+        const counterDisplay = document.getElementById('count-num');
+
+        // --- 初始化遊戲 ---
+        function loadDocument(index) {
+            container.innerHTML = ''; // 清空
+            const data = documentsData[index];
+
+            // 1. 建立文件本體
+            const docDiv = document.createElement('div');
+            docDiv.className = `document ${data.type} doc-enter`;
+            docDiv.innerHTML = `<div class="doc-title">${data.title}</div>${data.content}`;
+
+            // 2. 建立目標提示框
+            const targetZone = document.createElement('div');
+            targetZone.className = 'target-zone';
+            Object.assign(targetZone.style, data.targetPos);
+            targetZone.id = 'current-target'; // 給予 ID 方便後續定位
+            docDiv.appendChild(targetZone);
+
+            container.appendChild(docDiv);
+            
+            // 動畫結束後移除進入類別
+            setTimeout(() => docDiv.classList.remove('doc-enter'), 600);
+        }
+
+        // --- 核心觸發機制 ---
+        function triggerStamp() {
+            if (isAnimating) return; // 如果正在蓋章，忽略輸入
+            isAnimating = true;
+
+            const currentDoc = container.querySelector('.document');
+            const targetZone = document.getElementById('current-target');
+            const data = documentsData[currentDocIndex];
+
+            // 1. 計算印章工具需要移動到的位置
+            // 這裡需要一點數學，計算目標中心點相對於舞台的位置
+            const stageRect = document.getElementById('game-stage').getBoundingClientRect();
+            const targetRect = targetZone.getBoundingClientRect();
+            
+            // 目標中心點相對於舞台左上角的偏移量
+            const targetCenterX = targetRect.left - stageRect.left + targetRect.width / 2;
+            const targetCenterY = targetRect.top - stageRect.top + targetRect.height / 2;
+            
+            // 印章工具初始位置在上方中間，計算位移量 (減去印章本身寬高的一半以置中)
+            const moveX = targetCenterX - (stageRect.width / 2);
+            const moveY = targetCenterY + 100; // +100 是因為初始位置在 top: -150px，要往下多移一點
+
+            // 2. 設定印章工具動畫路徑
+            stampTool.style.display = 'block';
+            // 動態修改 keyframes 的終點位置 (這裡用 CSS 變數或直接修改 style 比較複雜，我們用一個簡化技巧：設定 transform origin)
+            stampTool.style.transformOrigin = "center bottom";
+            
+            // 我們需要動態調整動畫的 translateY 值，這裡用一個簡單的方法：
+            // 重新定義一個一次性的 keyframes 或者調整 CSS。
+            // 為了簡化代碼並保持穩定，我們微調既有的 CSS 動畫參數。
+            // 我們將印章移到目標正上方，然後執行向下蓋的動畫。
+            
+            stampTool.style.left = `calc(${targetCenterX}px - 60px)`; // 60px 是印章寬度的一半
+            stampTool.style.top = `-120px`; // 從上方準備
+
+            // 強制瀏覽器重繪以應用新位置
+            void stampTool.offsetWidth;
+
+            // 開始動畫
+            stampTool.classList.add('anim-slam');
+
+            // 3. 在動畫中途 (蓋下去的瞬間) 播放聲音並顯示印記
+            setTimeout(() => {
+                // 播放聲音
+                if (audio) {
+                    audio.currentTime = 0;
+                    audio.play().catch(e => console.log("請先與頁面互動"));
+                }
+
+                // 顯示印記
+                const mark = document.createElement('div');
+                mark.className = 'stamped-mark mark-appear';
+                mark.innerText = data.stampText;
+                // 將印記居中放在目標框內
+                mark.style.top = `calc(${data.targetPos.top} + ${parseInt(data.targetPos.height)/2 - 20}px)`;
+                mark.style.left = `calc(${data.targetPos.left} + 20px)`;
+                
+                currentDoc.appendChild(mark);
+                targetZone.style.display = 'none'; // 隱藏提示框
+
+                // 更新計數
+                totalStamped++;
+                counterDisplay.innerText = totalStamped;
+
+            }, 300); // 配合 anim-slam 動畫大約在 40%~50% 的時間點
+
+            // 4. 動畫結束後的清理與換頁
+            setTimeout(() => {
+                stampTool.classList.remove('anim-slam');
+                stampTool.style.display = 'none';
+                
+                // 舊文件滑出
+                currentDoc.classList.add('doc-exit');
+
+                // 等待滑出後載入新文件
+                setTimeout(() => {
+                    currentDocIndex = (currentDocIndex + 1) % documentsData.length; // 循環切換
+                    loadDocument(currentDocIndex);
+                    isAnimating = false; // 解鎖狀態
+                }, 600);
+
+            }, 1500); // 整個流程結束的時間
+        }
+
+        // --- 事件監聽 ---
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.code === 'Space') {
+                triggerStamp();
+            }
+        });
+
+        // --- 啟動 ---
+        loadDocument(0);
+
+    </script>
+</body>
+</html>
